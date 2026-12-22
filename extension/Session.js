@@ -146,7 +146,7 @@ Copper.Session.registerClient = function(port){
                 Copper.PopupWindowAdapter.closeInfoWindow();
 
                 Copper.Session.clientEndpoint = new Copper.ClientEndpoint(port, Copper.Session.clientId);
-                Copper.Session.localPort = event.port;
+                Copper.Session.localPort = event.data.port;
                 Copper.Session.startExtension();
 
                 break;
@@ -228,7 +228,7 @@ Copper.Session.sendCoapMessage = function(coapMessage, withoutModification){
 Copper.Session.onPortDisconnect = function(){
     Copper.Session.clientEndpoint = undefined;
     Copper.Session.localPort = undefined;
-    Copper.PopupWindowAdapter.openErrorWindow("Connection lost...", "Connection to Copper app lost. Please restart the extension.", false, true);
+    Copper.PopupWindowAdapter.openErrorWindow("Connection lost...", "Connection to the local CoAP endpoint lost. Please restart the extension.", false, true);
 };
 
 Copper.Session.updateSettings = function(newSettings, skipStoringToProfile) {

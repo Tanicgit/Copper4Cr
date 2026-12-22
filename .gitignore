@@ -1,2 +1,4 @@
 /extension/shared
 /app/shared
+/native_host/com.copper.udpbridge.json
+/native_host/udp_bridge.cmd

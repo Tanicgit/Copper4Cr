@@ -30,39 +30,53 @@
  ******************************************************************************/
 
 /*
-* Implementation of the ClientPort API for chrome
+* Implementation of the ClientPort API for modern Chrome.
+* The former Chrome App is now hosted in the extension page itself; both sides
+* are connected with a MessageChannel that mimics chrome.runtime.Port.
 */
 Copper.ClientPort = function(){
 };
 
+/* Client and server share one JS context now, so they must use distinct
+ * endpoint IDs. Otherwise Copper.Event dispatches server events back to the
+ * server callback and they are echoed forever. */
+Copper.ClientPort.nextServerId = 2;
+
 Copper.ClientPort.connect = function(clientId, finalDisconnectHandler, callback){
-	
-	// UPDATE with value from chrome://extensions/
-	let appId = "pkoikaedgcjcfcdlfbilalpcopndoeod";
-	
-	let port = new Copper.Port(chrome.runtime.connect(appId), clientId);
+	let serverId = Copper.ClientPort.nextServerId++;
+	let channel = new MessageChannel();
+	let clientPort = new Copper.Port(Copper.ClientPort.createPortAdapter(channel.port1), clientId);
+	let serverPort = new Copper.Port(Copper.ClientPort.createPortAdapter(channel.port2), serverId);
 
-	let connectedCallback = function(){
-        if (port !== undefined){
-            port.registerDisconnectCallback(finalDisconnectHandler);
-        }
-        callback(port);
+	clientPort.registerDisconnectCallback(finalDisconnectHandler);
+	new Copper.ServerEndpoint(serverPort, serverId);
+	Copper.Log.logFine("Local CoAP endpoint created (client " + clientId + ", server " + serverId + ")");
+
+	callback(clientPort);
+};
+
+Copper.ClientPort.createPortAdapter = function(messagePort){
+	let messageListeners = [];
+	let disconnectListeners = [];
+
+	messagePort.onmessage = function(event){
+		for (let i = 0; i < messageListeners.length; i++){
+			messageListeners[i](event.data);
+		}
 	};
-    let firstTimeout = Copper.TimeUtils.setTimeout(connectedCallback, 600);
 
-    port.registerDisconnectCallback(function(){
-        // app not started
-        Copper.Log.logFine("Starting application");
-        Copper.TimeUtils.clearTimeout(firstTimeout);
-        let secondTimeout = Copper.TimeUtils.setTimeout(connectedCallback, 750)
-        Copper.PopupWindowAdapter.openInfoWindow("Starting...", "Try to start the Copper Application", false);
-        chrome.management.launchApp(appId, function(){
-            port = new Copper.Port(chrome.runtime.connect(appId), clientId);
-            port.registerDisconnectCallback(function(){
-                // app was not started
-                Copper.TimeUtils.clearTimeout(secondTimeout);
-                Copper.PopupWindowAdapter.openErrorWindow("Copper App not installed", "This extension needs the Copper application to send Coap-Messages. Please install the app (<a href=\"https://chrome.google.com/webstore/detail/" + appId + "\">Chrome Web Store</a>) and reload.", false);
-            });
-        });
-    });
+	return {
+		onMessage: {
+			addListener: function(callback){ messageListeners.push(callback); }
+		},
+		onDisconnect: {
+			addListener: function(callback){ disconnectListeners.push(callback); }
+		},
+		postMessage: function(message){ messagePort.postMessage(message); },
+		disconnect: function(){
+			for (let i = 0; i < disconnectListeners.length; i++){
+				disconnectListeners[i]();
+			}
+		}
+	};
 };

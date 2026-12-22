@@ -29,12 +29,11 @@
  * This file is part of the Copper (Cu) CoAP user-agent.
  ******************************************************************************/
 {
-"update_url": "https://clients2.google.com/service/update2/crx",
-
-  "name": "Copper (Cu4Cr) Extension",
-  "manifest_version": 2,
-  "version": "0.1.0",
-  "description": "Copper (Cu4Cr) CoAP user-agent for Chrome",
+  "name": "Copper (Cu4Cr) CoAP user-agent",
+  "manifest_version": 3,
+  "version": "0.2.0",
+  "description": "Copper (Cu4Cr) CoAP user-agent for modern Chrome",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuC9SbUKeNsyKZNizZLjLqb3spCySxeStmijm/leEnCuJssnsvTLs0hy2UClXUtjOn2K93rPaysWCgz1DiRJCAHImZZYuzFK+3hvKo4bPD69X4YsfqqRusBqdmOD1ETAZwyVJDt+IeB4vxdW6VR1CDzmt1EIODFoAOMd7P8RuEapnKJrUFM8fM/XfQPGxVi/3aOG5fy8wi00jP/e/acnceJSzl9NPhi97hFM/Yqj+WY+Zge6CO1qQa+WrobWAcIrXmwMGgVFBJwR4CEPu4ttu52nuJhcE/X9yXONWM4qYRr2mJvvGHqfYU5ccl5ndSY6Q5slEXbjBc+V0rs2/JylrLQIDAQAB",
   "icons": {
     "16":  "skin/Cu_16.png",
     "24":  "skin/Cu_24.png",
@@ -43,16 +42,13 @@
     "128": "skin/Cu_64.png"
   },
 
-  "browser_action": {
+  "action": {
     "default_icon": "skin/Cu_32.png"
   },
 
-  "background":{
-      "scripts": [   
-                     // launches the extension with click on action button
-                     "background.js" 
-               ]
+  "background": {
+    "service_worker": "background.js"
   },
 
-  "permissions": [ "tabs", "management", "storage"]
+  "permissions": ["storage", "nativeMessaging"]
 }
